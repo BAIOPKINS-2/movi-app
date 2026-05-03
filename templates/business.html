@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block app_subtitle %}vista palestra e check-in{% endblock %}
+{% block content %}
+<div class="screen">
+  <section class="wire-hero hero-surface">
+    <div class="wire-hero-badge">PALESTRA</div>
+    <h1 class="wire-hero-title">{{ data.active_gym.name if data.active_gym else 'Centro partner' }}</h1>
+    <p class="wire-copy">{% if data.active_gym %}{{ data.active_gym.address }} · {{ data.active_gym.city }}{% else %}Seleziona o registra un centro per gestire check-in e panoramica booking.{% endif %}</p>
+  </section>
+
+  <section class="stack-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">ACCESSO</div><h2>Entrata palestra</h2></div>
+      <a class="mini-link" href="{{ url_for('auth_gym_page', user_id=active_user_id, mode='login') }}">Login centro</a>
+    </div>
+    <form method="post" action="{{ url_for('business_checkin') }}" class="checkout-form">
+      <input type="hidden" name="user_id" value="{{ active_user_id }}">
+      <input type="hidden" name="gym_id" value="{{ data.active_gym_id or '' }}">
+      <label class="field-label">OTP cliente
+        <input class="text-input" type="text" name="otp_code" maxlength="6" inputmode="numeric" placeholder="123456" required>
+      </label>
+      <button class="primary-btn" type="submit">Conferma check-in</button>
+    </form>
+  </section>
+
+  <section class="assistant-stat-row">
+    <div class="mini-stat-card"><small>Centri</small><strong>{{ data.gyms|length }}</strong></div>
+    <div class="mini-stat-card"><small>Booking</small><strong>{{ data.gyms|sum(attribute='booking_count') }}</strong></div>
+    <div class="mini-stat-card"><small>Incassi</small><strong>€ {{ "%.0f"|format(data.gyms|sum(attribute='revenue_demo')) }}</strong></div>
+  </section>
+
+  <section class="stack-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">PARTNER</div><h2>Centri caricati</h2></div>
+      <button class="ghost-btn" type="button" id="refresh-business-api">Aggiorna</button>
+    </div>
+    <div id="business-api-status" class="discover-map-status">Puoi aggiornare i KPI da /api/business/overview.</div>
+    <div id="business-partner-list">
+      {% for gym in data.gyms[:6] %}
+      <a class="booking-list-item" href="{{ url_for('business', user_id=active_user_id, gym_id=gym.id) }}">
+        <div class="booking-list-copy">
+          <div class="title">{{ gym.name }}</div>
+          <div class="sub">{{ gym.address }} · {{ gym.city }}</div>
+        </div>
+        <div class="detail-pill"><small>Slot</small><strong>{{ gym.slot_count }}</strong></div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="stack-card">
+    <div class="section-heading"><div><div class="eyebrow">RECENTI</div><h2>Ultimi booking</h2></div></div>
+    {% for row in data.recent_bookings[:8] %}
+    <div class="booking-list-item">
+      <div class="booking-list-copy">
+        <div class="title">{{ row.activity_name }}</div>
+        <div class="sub">{{ row.email }} · {{ row.gym_name }}</div>
+      </div>
+      <span class="status-chip {% if row.payment_status == 'paid' %}status-chip-green{% endif %}">{{ row.payment_status }}</span>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+<script>
+(function () {
+  const button = document.getElementById('refresh-business-api');
+  const list = document.getElementById('business-partner-list');
+  const status = document.getElementById('business-api-status');
+  if (!button || !list || !status) return;
+  function setStatus(message, kind) {
+    status.textContent = message;
+    status.classList.remove('is-error', 'is-success', 'is-loading');
+    if (kind) status.classList.add(kind);
+  }
+  function renderGyms(gyms) {
+    list.innerHTML = '';
+    gyms.slice(0, 6).forEach((gym) => {
+      const anchor = document.createElement('a');
+      anchor.className = 'booking-list-item';
+      anchor.href = '/business?user_id={{ active_user_id }}&gym_id=' + encodeURIComponent(gym.id);
+      anchor.innerHTML = '<div class="booking-list-copy"><div class="title">' + gym.name + '</div><div class="sub">' + [gym.address, gym.city].filter(Boolean).join(' · ') + '</div></div><div class="detail-pill"><small>Slot</small><strong>' + gym.slot_count + '</strong></div>';
+      list.appendChild(anchor);
+    });
+  }
+  button.addEventListener('click', async function () {
+    setStatus('Aggiornamento KPI in corso…', 'is-loading');
+    try {
+      const response = await fetch('/api/business/overview');
+      const payload = await response.json();
+      if (!response.ok || payload.error) throw new Error(payload.error || 'Errore API business');
+      renderGyms(payload.gyms || []);
+      setStatus('Vista business aggiornata.', 'is-success');
+    } catch (error) {
+      setStatus(error.message || 'Errore di aggiornamento.', 'is-error');
+    }
+  });
+})();
+</script>
+{% endblock %}

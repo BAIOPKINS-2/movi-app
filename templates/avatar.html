@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block app_subtitle %}crea il tuo personaggio{% endblock %}
+{% block content %}
+{% set avatar = data.avatar if data and data.avatar else {} %}
+{% set options = data.options if data and data.options else {} %}
+{% set style_emoji = {'spark':'✨','zen':'🧘','pulse':'⚡','moon':'🌙'} %}
+{% set accessory_emoji = {'bolt':'⚡','leaf':'🌿','star':'⭐','wave':'🌊'} %}
+<div class="screen">
+  <section class="onboard-slide soft-alt">
+    <div class="wire-hero-badge">AVATAR</div>
+    <h1 class="wire-hero-title centered">Crea il tuo personaggio</h1>
+    <p class="wire-copy centered">Completa l'onboarding scegliendo come vuoi apparire nell'app. Il personaggio viene salvato sul tuo profilo.</p>
+
+    <form method="post" class="avatar-form">
+      <input type="hidden" name="user_id" value="{{ active_user_id }}">
+      <input type="hidden" name="next_step" value="settings">
+
+      <div class="avatar-preview-card">
+        <div id="avatar-preview" class="avatar avatar-hero avatar-card avatar-color-{{ avatar.color or 'ruby' }}">
+          <span class="avatar-main-emoji">{{ style_emoji[avatar.style or 'spark'] }}</span>
+          <span class="avatar-accessory">{{ accessory_emoji[avatar.accessory or 'bolt'] }}</span>
+        </div>
+        <div class="avatar-preview-copy">
+          <div class="eyebrow">ANTEPRIMA</div>
+          <strong id="avatar-preview-title">{{ (avatar.style or 'spark')|capitalize }} {{ (avatar.color or 'ruby')|capitalize }}</strong>
+          <p id="avatar-preview-motto">{{ avatar.motto or 'Aggiungi un motto che ti rappresenti.' }}</p>
+        </div>
+      </div>
+
+      <div class="avatar-section-card">
+        <div class="section-title-row">
+          <h2>1. Scegli uno stile</h2>
+          <span>Base del personaggio</span>
+        </div>
+        <div class="avatar-choice-grid">
+          {% for item in options.styles %}
+          <label class="avatar-choice-card">
+            <input type="radio" name="avatar_style" value="{{ item.value }}" {% if (avatar.style or 'spark') == item.value %}checked{% endif %}>
+            <span class="avatar-choice-emoji">{{ item.emoji }}</span>
+            <strong>{{ item.label }}</strong>
+            <small>{{ item.description }}</small>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="avatar-section-card">
+        <div class="section-title-row">
+          <h2>2. Scegli un colore</h2>
+          <span>Look principale</span>
+        </div>
+        <div class="avatar-color-row">
+          {% for item in options.colors %}
+          <label class="avatar-color-chip">
+            <input type="radio" name="avatar_color" value="{{ item.value }}" {% if (avatar.color or 'ruby') == item.value %}checked{% endif %}>
+            <span class="avatar-color-dot avatar-color-{{ item.value }}"></span>
+            <span>{{ item.label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="avatar-section-card">
+        <div class="section-title-row">
+          <h2>3. Scegli un simbolo</h2>
+          <span>Dettaglio distintivo</span>
+        </div>
+        <div class="avatar-choice-grid compact">
+          {% for item in options.accessories %}
+          <label class="avatar-choice-card compact">
+            <input type="radio" name="avatar_accessory" value="{{ item.value }}" {% if (avatar.accessory or 'bolt') == item.value %}checked{% endif %}>
+            <span class="avatar-choice-emoji">{{ item.emoji }}</span>
+            <strong>{{ item.label }}</strong>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="avatar-section-card">
+        <div class="section-title-row">
+          <h2>4. Aggiungi un motto</h2>
+          <span>Facoltativo</span>
+        </div>
+        <textarea class="settings-textarea" name="avatar_motto" id="avatar-motto-input" rows="3" maxlength="80" placeholder="Es. Mi alleno quando mi fa bene, non quando devo.">{{ avatar.motto or '' }}</textarea>
+      </div>
+
+      <div class="slot-footer-actions onboarding-actions">
+        <button class="primary-btn" type="submit">Salva personaggio</button>
+        <a class="ghost-btn" href="{{ url_for('settings', user_id=active_user_id) }}">Salta questo passaggio</a>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script>
+  (function () {
+    const form = document.querySelector('.avatar-form');
+    if (!form) return;
+
+    const styleEmoji = { spark: '✨', zen: '🧘', pulse: '⚡', moon: '🌙' };
+    const accessoryEmoji = { bolt: '⚡', leaf: '🌿', star: '⭐', wave: '🌊' };
+    const preview = document.getElementById('avatar-preview');
+    const previewTitle = document.getElementById('avatar-preview-title');
+    const previewMotto = document.getElementById('avatar-preview-motto');
+    const mottoInput = document.getElementById('avatar-motto-input');
+
+    function selectedValue(name) {
+      const input = form.querySelector(`input[name="${name}"]:checked`);
+      return input ? input.value : '';
+    }
+
+    function updatePreview() {
+      const style = selectedValue('avatar_style') || 'spark';
+      const color = selectedValue('avatar_color') || 'ruby';
+      const accessory = selectedValue('avatar_accessory') || 'bolt';
+      preview.className = `avatar avatar-hero avatar-card avatar-color-${color}`;
+      preview.querySelector('.avatar-main-emoji').textContent = styleEmoji[style] || '✨';
+      preview.querySelector('.avatar-accessory').textContent = accessoryEmoji[accessory] || '⚡';
+      previewTitle.textContent = `${style.charAt(0).toUpperCase() + style.slice(1)} ${color.charAt(0).toUpperCase() + color.slice(1)}`;
+      const motto = (mottoInput.value || '').trim();
+      previewMotto.textContent = motto || 'Aggiungi un motto che ti rappresenti.';
+    }
+
+    form.addEventListener('change', updatePreview);
+    mottoInput.addEventListener('input', updatePreview);
+    updatePreview();
+  })();
+</script>
+{% endblock %}

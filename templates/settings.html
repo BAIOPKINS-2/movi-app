@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block app_subtitle %}impostazioni profilo{% endblock %}
+{% block content %}
+<div class="screen settings-screen">
+  <section class="wire-hero hero-surface settings-hero">
+    <div class="wire-hero-badge">IMPOSTAZIONI</div>
+    <div class="wire-hero-row settings-hero-row">
+      <div>
+        <h1 class="wire-hero-title">Configura il tuo contesto</h1>
+        <p class="wire-copy">Energia, tempo, luogo e posizione guidano coach, mappa e suggerimenti.</p>
+      </div>
+      <div class="settings-hero-badge-card">
+        <span class="hero-mini-label">profilo</span>
+        <strong>{{ data.profile.goal|goal_label if data.profile.goal else 'Movimento' }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <form method="post" action="{{ url_for('settings_submit') }}" class="form-stack settings-form" id="settings-form">
+    <input type="hidden" name="user_id" value="{{ active_user_id }}">
+
+    <section class="stack-card settings-section-card">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">PROFILO</div>
+          <h2>Dati base</h2>
+        </div>
+        <span class="status-chip">modificabile</span>
+      </div>
+
+      <div class="field-grid">
+        <label class="field-card"><span class="field-label">Nome</span><input class="field-input" type="text" name="name" value="{{ data.profile.name or '' }}"></label>
+        <label class="field-card"><span class="field-label">Età</span><input class="field-input" type="number" name="age" min="14" max="99" value="{{ data.profile.age or 30 }}"></label>
+      </div>
+
+      <div class="field-grid field-grid-tight">
+        <label class="field-card"><span class="field-label">Energia</span><select class="field-select" name="energy_level">{% for item in data.options.energy_levels %}<option value="{{ item }}" {% if data.profile.energy_level == item %}selected{% endif %}>{{ item|energy_label }}</option>{% endfor %}</select></label>
+        <label class="field-card"><span class="field-label">Stress</span><select class="field-select" name="stress_level">{% for item in data.options.stress_levels %}<option value="{{ item }}" {% if data.profile.stress_level == item %}selected{% endif %}>{{ item|energy_label }}</option>{% endfor %}</select></label>
+      </div>
+
+      <div class="field-grid field-grid-tight">
+        <label class="field-card"><span class="field-label">Obiettivo</span><select class="field-select" name="goal">{% for item in data.options.goals %}<option value="{{ item }}" {% if data.profile.goal == item %}selected{% endif %}>{{ item|goal_label }}</option>{% endfor %}</select></label>
+        <label class="field-card"><span class="field-label">Livello fitness</span><input class="field-input" type="text" name="fitness_level" value="{{ data.profile.fitness_level or 'medium' }}"></label>
+      </div>
+
+      <label class="field-card field-card-full">
+        <span class="field-label">Mood attuale</span>
+        <input class="field-input" type="text" name="mood" value="{{ data.profile.mood or '' }}" placeholder="Es. scarico, curioso, focalizzato">
+      </label>
+    </section>
+
+    <section class="stack-card settings-section-card">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">CONTESTO</div>
+          <h2>Routine e posizione</h2>
+        </div>
+        <button type="button" class="ghost-btn ghost-btn-strong" id="use-browser-location">Usa la mia posizione</button>
+      </div>
+
+      <div class="settings-quick-banner">
+        <div>
+          <div class="title">Posizione per coach e mappa</div>
+          <div class="sub">Aggiorna latitudine e longitudine per vedere i centri vicini su Scopri.</div>
+        </div>
+        <div class="settings-location-indicator {% if data.profile.latitude and data.profile.longitude %}is-ready{% endif %}">
+          {% if data.profile.latitude and data.profile.longitude %}attiva{% else %}assente{% endif %}
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <label class="field-card"><span class="field-label">Tempo disponibile</span><input class="field-input" type="number" name="available_time" min="5" max="180" value="{{ data.profile.available_time or 30 }}"></label>
+        <label class="field-card"><span class="field-label">Momento preferito</span><select class="field-select" name="preferred_time">{% for item in data.options.preferred_times %}<option value="{{ item }}" {% if data.profile.preferred_time == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      </div>
+
+      <div class="field-grid field-grid-tight">
+        <label class="field-card"><span class="field-label">Luogo preferito</span><select class="field-select" name="location_type">{% for item in data.options.location_types %}<option value="{{ item }}" {% if data.profile.location_type == item %}selected{% endif %}>{{ item|location_label }}</option>{% endfor %}</select></label>
+        <label class="field-card"><span class="field-label">Socialità</span><select class="field-select" name="social_preference">{% for item in data.options.social_preferences %}<option value="{{ item }}" {% if data.profile.social_preference == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      </div>
+
+      <div class="field-grid field-grid-tight">
+        <label class="field-card"><span class="field-label">Latitudine</span><input class="field-input" type="number" step="0.0001" name="latitude" value="{{ data.profile.latitude or '' }}"></label>
+        <label class="field-card"><span class="field-label">Longitudine</span><input class="field-input" type="number" step="0.0001" name="longitude" value="{{ data.profile.longitude or '' }}"></label>
+      </div>
+
+      <label class="field-card switch-card field-card-full">
+        <div>
+          <div class="title switch-title">Preferenza indoor</div>
+          <div class="sub">Aiuta il filtro di coach e discover.</div>
+        </div>
+        <span class="switch-toggle"><input type="checkbox" name="indoor_preference" value="1" {% if data.profile.indoor_preference %}checked{% endif %}></span>
+      </label>
+    </section>
+
+    <section class="stack-card settings-section-card">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">AI</div>
+          <h2>Preferenze coach</h2>
+        </div>
+        <span class="status-chip">personalizza</span>
+      </div>
+
+      <div class="field-grid">
+        <label class="field-card"><span class="field-label">Intensità preferita</span><select class="field-select" name="preferred_intensity">{% for item in data.options.energy_levels %}<option value="{{ item }}" {% if data.preferences.preferred_intensity == item %}selected{% endif %}>{{ item|energy_label }}</option>{% endfor %}</select></label>
+        <label class="field-card"><span class="field-label">Durata preferita</span><input class="field-input" type="number" name="preferred_duration" min="5" max="180" value="{{ data.preferences.preferred_duration or data.profile.available_time or 30 }}"></label>
+      </div>
+
+      <label class="field-card field-card-full">
+        <span class="field-label">Categoria attività</span>
+        <select class="field-select" name="preferred_activity_type">{% for item in data.options.goals %}<option value="{{ item }}" {% if data.preferences.preferred_activity_type == item %}selected{% endif %}>{{ item|goal_label }}</option>{% endfor %}</select>
+      </label>
+    </section>
+
+    <div id="settings-status" class="discover-map-status settings-status-box" aria-live="polite"></div>
+
+    <div class="settings-submit-row">
+      <button class="primary-btn settings-submit-btn" type="submit">Salva impostazioni</button>
+      <a class="ghost-btn" href="{{ url_for('discover', user_id=active_user_id) }}">Vai a Scopri</a>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById('settings-form');
+  const statusBox = document.getElementById('settings-status');
+  const locationButton = document.getElementById('use-browser-location');
+  const locationIndicator = document.querySelector('.settings-location-indicator');
+  if (!form || !statusBox) return;
+
+  const userId = Number(form.querySelector('input[name="user_id"]').value);
+
+  function setStatus(message, kind) {
+    statusBox.textContent = message;
+    statusBox.classList.remove('is-error', 'is-success', 'is-loading');
+    if (kind) statusBox.classList.add(kind);
+  }
+
+  function syncLocationIndicator() {
+    if (!locationIndicator) return;
+    const lat = form.querySelector('[name="latitude"]').value;
+    const lng = form.querySelector('[name="longitude"]').value;
+    const ready = String(lat).trim() !== '' && String(lng).trim() !== '';
+    locationIndicator.textContent = ready ? 'attiva' : 'assente';
+    locationIndicator.classList.toggle('is-ready', ready);
+  }
+
+  async function refreshFromApi() {
+    try {
+      const response = await fetch('/api/user/settings?user_id=' + encodeURIComponent(userId));
+      const payload = await response.json();
+      if (!response.ok || payload.error) throw new Error(payload.error || 'Impossibile caricare le impostazioni');
+      const profile = payload.profile || {};
+      const preferences = payload.preferences || {};
+      Object.entries(profile).forEach(([key, value]) => {
+        const field = form.querySelector('[name="' + key + '"]');
+        if (!field || value === null || value === undefined) return;
+        if (field.type === 'checkbox') field.checked = Boolean(value);
+        else field.value = value;
+      });
+      Object.entries(preferences).forEach(([key, value]) => {
+        const field = form.querySelector('[name="' + key + '"]');
+        if (field && value !== null && value !== undefined) field.value = value;
+      });
+      syncLocationIndicator();
+      setStatus('Profilo sincronizzato con il backend.', 'is-success');
+    } catch (error) {
+      setStatus(error.message || 'Errore caricamento profilo.', 'is-error');
+    }
+  }
+
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const payload = {};
+    new FormData(form).forEach((value, key) => { payload[key] = value; });
+    if (!payload.indoor_preference) payload.indoor_preference = '0';
+    setStatus('Salvataggio in corso…', 'is-loading');
+    try {
+      const response = await fetch('/api/user/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok || result.ok === false) throw new Error(result.message || result.error || 'Salvataggio non riuscito');
+      syncLocationIndicator();
+      setStatus(result.message || 'Impostazioni salvate.', 'is-success');
+      history.replaceState({}, '', '/settings?user_id=' + encodeURIComponent(userId));
+    } catch (error) {
+      setStatus(error.message || 'Errore salvataggio.', 'is-error');
+    }
+  });
+
+  form.querySelectorAll('[name="latitude"], [name="longitude"]').forEach(function (field) {
+    field.addEventListener('input', syncLocationIndicator);
+  });
+
+  if (locationButton) {
+    locationButton.addEventListener('click', function () {
+      if (!navigator.geolocation) {
+        setStatus('Il browser non supporta la geolocalizzazione.', 'is-error');
+        return;
+      }
+      setStatus('Recupero posizione in corso…', 'is-loading');
+      navigator.geolocation.getCurrentPosition(function (position) {
+        form.querySelector('[name="latitude"]').value = position.coords.latitude.toFixed(6);
+        form.querySelector('[name="longitude"]').value = position.coords.longitude.toFixed(6);
+        syncLocationIndicator();
+        setStatus('Posizione aggiornata nel form. Ricorda di salvare.', 'is-success');
+      }, function () {
+        setStatus('Impossibile leggere la posizione dal browser.', 'is-error');
+      });
+    });
+  }
+
+  refreshFromApi();
+})();
+</script>
+{% endblock %}

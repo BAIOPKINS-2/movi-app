@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block app_subtitle %}controllo facile, stop alla fatica{% endblock %}
+{% block content %}
+<div class="screen dashboard-screen">
+  <section class="wire-hero hero-surface">
+    <div class="wire-hero-badge">BENVENUTO</div>
+    <div class="wire-hero-row">
+      <div>
+        <h1 class="wire-hero-title">Ciao {{ data.profile.name.split()[0] if data.profile else "Marco" }}</h1>
+        <p class="wire-copy">Controlla punti, calendario e prossima attività in un solo posto.</p>
+      </div>
+      <div class="wire-avatar-figure">
+        <img src="{{ url_for('static', filename='coach-movi.svg') }}" alt="Avatar coach">
+      </div>
+    </div>
+
+    <div class="points-master-card">
+      <div class="points-master-top">
+        <div>
+          <div class="eyebrow light">PUNTI TOTALI</div>
+          <div class="points-master-value">{{ data.points }}<span>PTS</span></div>
+        </div>
+        <div class="points-ring">{{ data.current_tier.name if data.current_tier else "Seed" }}</div>
+      </div>
+      {% set next_points = data.next_tier.points_required if data.next_tier else data.points %}
+      {% set pct = ((data.points / next_points) * 100) if next_points else 100 %}
+      <div class="progress-track"><div class="progress-track-fill" style="width:{{ 100 if pct > 100 else pct }}%"></div></div>
+      <div class="points-master-meta">
+        <span>Goal: {{ data.profile.goal|goal_label if data.profile else "Movimento" }}</span>
+        <span>{% if data.next_tier %}{{ data.next_tier.points_required - data.points }} pt al prossimo tier{% else %}Top tier{% endif %}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="calendar-card">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">IL TUO CALENDARIO</div>
+        <h2>Prossima attività</h2>
+      </div>
+      <a class="mini-link" href="{{ url_for('bookings_view', user_id=active_user_id) }}">Ottobre</a>
+    </div>
+    {% if data.upcoming %}
+      {% set booking = data.upcoming[0] %}
+      <div class="calendar-row">
+        <div class="date-pill">
+          <span>{{ booking.start_at|dt("%a") }}</span>
+          <strong>{{ booking.start_at|dt("%d") }}</strong>
+        </div>
+        <div class="calendar-main">
+          <div class="title">{{ booking.activity_name }}</div>
+          <div class="sub">{{ booking.gym_name }}</div>
+        </div>
+        <span class="status-chip status-chip-green">{{ booking.status }}</span>
+      </div>
+    {% else %}
+      <div class="calendar-row">
+        <div class="date-pill"><span>Oggi</span><strong>--</strong></div>
+        <div class="calendar-main">
+          <div class="title">Nessuna prenotazione</div>
+          <div class="sub">Apri Scopri per trovare il primo slot.</div>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  {% if data.mission %}
+  <section class="feature-card feature-card-red">
+    <div class="eyebrow light">MISSIONE DEL GIORNO</div>
+    <h2>{{ data.mission.title }}</h2>
+    <p>{{ data.mission.description }}</p>
+    <div class="feature-actions">
+      <span class="soft-pill soft-pill-light">{{ data.mission.duration }} min</span>
+      <span class="soft-pill soft-pill-light">+{{ data.mission.reward_points }} pt</span>
+      <form method="post" action="{{ url_for('finish_mission', user_mission_id=data.mission.user_mission_id) }}">
+        <input type="hidden" name="user_id" value="{{ active_user_id }}">
+        <button class="primary-btn primary-btn-white" type="submit">Inizia</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="stack-card">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">PROSSIMA ATTIVITÀ</div>
+        <h2>Routine giornaliera</h2>
+      </div>
+      <a class="mini-link" href="{{ url_for('discover', user_id=active_user_id) }}">Vedi tutto</a>
+    </div>
+    {% if data.recommendation %}
+    <a class="activity-tile activity-tile-large" href="{{ url_for('discover', user_id=active_user_id) }}">
+      <div class="activity-thumb"><img src="{{ url_for('static', filename='activity-' ~ data.recommendation.activity.goal ~ '.svg') if data.recommendation.activity and data.recommendation.activity.goal else url_for('static', filename='activity-fitness.svg') }}" alt="Attività"></div>
+      <div class="activity-copy">
+        <div class="activity-line">
+          <div class="title">{{ data.recommendation.activity.name }}</div>
+          <span class="status-chip">{{ data.recommendation.activity.goal|goal_label }}</span>
+        </div>
+        <div class="sub">{{ data.recommendation.gym.name if data.recommendation.gym else 'Ovunque' }}</div>
+        <div class="activity-meta">
+          <span>{{ data.recommendation.activity.duration }} min</span>
+          {% if data.recommendation.slot %}<span>{{ data.recommendation.slot.start_at|dt("%H:%M") }}</span>{% endif %}
+          {% if data.recommendation.gym %}<span>{{ data.recommendation.gym.city }}</span>{% endif %}
+        </div>
+      </div>
+    </a>
+    {% endif %}
+
+    <div class="micro-list">
+      <div class="micro-item">
+        <span class="micro-icon">💧</span>
+        <div>
+          <div class="title">Bevi più acqua</div>
+          <div class="sub">Routine quotidiana</div>
+        </div>
+      </div>
+      <div class="micro-item">
+        <span class="micro-icon">🧘</span>
+        <div>
+          <div class="title">10 min stretching</div>
+          <div class="sub">Completata</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="nearby-card">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">NELLE TUE VICINANZE</div>
+        <h2>Scelte veloci</h2>
+      </div>
+      <a class="mini-link" href="{{ url_for('discover', user_id=active_user_id) }}">Vedi Mappa +</a>
+    </div>
+    <div class="nearby-scroll">
+      {% for gym in data.nearby[:3] if data.nearby %}
+      <a class="nearby-item" href="{{ url_for('discover', user_id=active_user_id) }}">
+        <div class="nearby-image"><img src="{{ url_for('static', filename='activity-fitness.svg') }}" alt="{{ gym.name }}"></div>
+        <div class="title">{{ gym.name }}</div>
+        <div class="sub">{{ gym.city }} · {{ "%.1f"|format(gym.distance_km or 0) }} km</div>
+      </a>
+      {% endfor %}
+      {% if not data.nearby %}
+      <div class="placeholder-panel">
+        <div class="title">Non sai da dove iniziare?</div>
+        <div class="sub">Chiedi a Movi un piano personale o apri la mappa.</div>
+        <a class="ghost-btn" href="{{ url_for('assistant_view', user_id=active_user_id) }}">Prova l'assistente</a>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

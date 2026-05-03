@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Movitae</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body class="page-{{ page or 'app' }}">
+  <div class="app-shell">
+    <div class="device-frame">
+      <div class="device-notch"></div>
+      <main class="app-viewport">
+        <header class="app-header">
+          <div class="app-header-top">
+            <a class="back-link {% if page == 'dashboard' %}is-hidden{% endif %}" href="{{ request.referrer or url_for('dashboard', user_id=active_user_id or 1) }}">‹</a>
+            <div class="status-time" id="device-time">--:--</div>
+            <a class="settings-icon" href="{{ url_for('settings', user_id=active_user_id or 1) }}" title="Impostazioni">⚙</a>
+          </div>
+          <div class="brand-row">
+            {% set avatar_style = active_user.avatar_style if active_user and active_user.avatar_style else 'spark' %}
+            {% set avatar_color = active_user.avatar_color if active_user and active_user.avatar_color else 'ruby' %}
+            {% set avatar_accessory = active_user.avatar_accessory if active_user and active_user.avatar_accessory else 'bolt' %}
+            {% set avatar_emoji = {'spark':'✨','zen':'🧘','pulse':'⚡','moon':'🌙'}[avatar_style] %}
+            {% set accessory_emoji = {'bolt':'⚡','leaf':'🌿','star':'⭐','wave':'🌊'}[avatar_accessory] %}
+            <div class="avatar avatar-card avatar-color-{{ avatar_color }}">
+              <span class="avatar-main-emoji">{{ avatar_emoji }}</span>
+              <span class="avatar-accessory">{{ accessory_emoji }}</span>
+            </div>
+            <div>
+              <div class="brand-kicker">Movitae</div>
+              <div class="brand-title">{% block app_title %}{{ active_user.name.split()[0] if active_user and active_user.name else 'Ciao' }}{% endblock %}</div>
+              <div class="brand-subtitle">{% block app_subtitle %}benessere, lezioni e coach{% endblock %}</div>
+            </div>
+          </div>
+          {% if active_user_id %}
+          <form method="get" class="profile-switch">
+            {% if request.endpoint == 'discover' %}
+            <input type="hidden" name="goal" value="{{ request.args.get('goal', '') }}">
+            <input type="hidden" name="q" value="{{ request.args.get('q', '') }}">
+            {% endif %}
+            <select class="user-select" name="user_id" onchange="this.form.submit()">
+              {% for user_id in range(1,7) %}
+                <option value="{{ user_id }}" {% if user_id == active_user_id %}selected{% endif %}>Profilo {{ user_id }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% endif %}
+        </header>
+
+        {% if banner and banner.text %}
+          <div class="banner {{ banner.kind }}">{{ banner.text }}</div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+        {% if active_user_id %}
+        <nav class="floating-nav" aria-label="Navigazione principale">
+          <a class="floating-link {% if page == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard', user_id=active_user_id) }}">
+            <span class="floating-icon">⌂</span>
+            <span>Home</span>
+          </a>
+          <a class="floating-link {% if page == 'discover' %}active{% endif %}" href="{{ url_for('discover', user_id=active_user_id) }}">
+            <span class="floating-icon">⌕</span>
+            <span>Scopri</span>
+          </a>
+          <a class="floating-link floating-link-main {% if page == 'assistant' %}active{% endif %}" href="{{ url_for('assistant_view', user_id=active_user_id) }}" aria-label="Coach Movi">
+            <span class="floating-main-icon">M</span>
+          </a>
+          <a class="floating-link {% if page == 'bookings' %}active{% endif %}" href="{{ url_for('bookings_view', user_id=active_user_id) }}">
+            <span class="floating-icon">◷</span>
+            <span>Lezioni</span>
+          </a>
+          <a class="floating-link {% if page == 'rewards' %}active{% endif %}" href="{{ url_for('rewards', user_id=active_user_id) }}">
+            <span class="floating-icon">◎</span>
+            <span>Premi</span>
+          </a>
+        </nav>
+        {% endif %}
+      </main>
+    </div>
+
+    <div class="desktop-links">
+      <a href="{{ url_for('onboarding', user_id=active_user_id or 1) }}">Onboarding</a>
+      <a href="{{ url_for('avatar', user_id=active_user_id or 1) }}">Avatar</a>
+      <a href="{{ url_for('auth_user_page', user_id=active_user_id or 1) }}">Accesso utente</a>
+      <a href="{{ url_for('auth_gym_page', user_id=active_user_id or 1) }}">Accesso palestra</a>
+      <a href="{{ url_for('business', user_id=active_user_id or 1) }}">Vista business</a>
+    </div>
+  </div>
+<script>
+(function () {
+  const node = document.getElementById('device-time');
+  if (!node) return;
+  const now = new Date();
+  node.textContent = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+})();
+</script>
+</body>
+</html>

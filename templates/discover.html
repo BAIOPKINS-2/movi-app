@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block app_subtitle %}scopri vicino a te{% endblock %}
+{% block content %}
+<div class="screen discover-wireframe-screen">
+  <section class="wire-hero hero-surface discover-hero">
+    <div class="wire-hero-badge">SCOPRI</div>
+    <div class="wire-hero-row discover-hero-row">
+      <div>
+        <h1 class="wire-hero-title">Scegli la tua prossima lezione</h1>
+        <p class="wire-copy">Trova attività vicine, confronta prezzo e disponibilità, poi passa al checkout.</p>
+      </div>
+      <div class="discover-hero-bubble">
+        <div class="hero-mini-label">slot live</div>
+        <div class="hero-mini-value">{{ data.slots|length }}</div>
+      </div>
+    </div>
+    <div class="discover-hero-metrics">
+      <div class="hero-metric-pill">
+        <span class="hero-metric-label">Centri</span>
+        <strong>{{ data.gyms|length }}</strong>
+      </div>
+      <div class="hero-metric-pill">
+        <span class="hero-metric-label">Filtro</span>
+        <strong>{{ data.selected_goal|goal_label if data.selected_goal else 'Tutto' }}</strong>
+      </div>
+      <div class="hero-metric-pill">
+        <span class="hero-metric-label">Ricerca</span>
+        <strong>{{ data.search_query if data.search_query else 'Nessuna' }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="discover-header-card discover-search-card">
+    <form method="get" class="search-surface real-search-form discover-real-search-form">
+      <input type="hidden" name="user_id" value="{{ active_user_id }}">
+      {% if data.selected_goal %}<input type="hidden" name="goal" value="{{ data.selected_goal }}">{% endif %}
+      <span class="search-icon">⌕</span>
+      <input class="search-input" type="text" name="q" value="{{ data.search_query or '' }}" placeholder="Cerca centro o attività">
+      <button class="ghost-btn ghost-btn-strong" type="submit">Cerca</button>
+    </form>
+
+    <div class="filter-pills discover-filter-pills">
+      <a class="filter-chip {% if not data.selected_goal %}active{% endif %}" href="{{ url_for('discover', user_id=active_user_id, q=data.search_query or '') }}">Tutto</a>
+      {% for goal in ['movement','fitness','relax','recovery'] %}
+      <a class="filter-chip {% if data.selected_goal == goal %}active{% endif %}" href="{{ url_for('discover', user_id=active_user_id, goal=goal, q=data.search_query or '') }}">{{ goal|goal_label }}</a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="discover-overview-grid">
+    <article class="stack-card discover-summary-card">
+      <div class="section-heading compact">
+        <div>
+          <div class="eyebrow">IN EVIDENZA</div>
+          <h2>Panoramica rapida</h2>
+        </div>
+      </div>
+      <div class="discover-summary-list">
+        <div class="summary-row">
+          <span>Prima lezione disponibile</span>
+          <strong>{% if data.slots %}{{ data.slots[0].start_at|dt("%d %b · %H:%M") }}{% else %}—{% endif %}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Prezzo minimo</span>
+          <strong>{% if data.slots %}€ {{ "%.0f"|format(data.slots|map(attribute='price_eur')|min) }}{% else %}—{% endif %}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Posizione utente</span>
+          <strong>{% if data.profile.latitude and data.profile.longitude %}attiva{% else %}mancante{% endif %}</strong>
+        </div>
+      </div>
+      <a class="secondary-link" href="{{ url_for('settings', user_id=active_user_id) }}">Aggiorna posizione e preferenze →</a>
+    </article>
+
+    <article class="stack-card discover-summary-card discover-tip-card">
+      <div class="section-heading compact">
+        <div>
+          <div class="eyebrow">SUGGERIMENTO</div>
+          <h2>Come scegliere meglio</h2>
+        </div>
+      </div>
+      <p class="wire-copy">Usa la ricerca per nome palestra o attività, poi filtra per obiettivo e confronta i posti disponibili direttamente negli slot.</p>
+      <div class="discover-tip-badges">
+        <span class="status-chip">slot reali</span>
+        <span class="status-chip">checkout</span>
+        <span class="status-chip">mappa live</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="map-wire-card discover-map-card">
+    <div class="map-wire-head">
+      <div>
+        <div class="eyebrow light">MAPPA LIVE</div>
+        <h2>{{ data.gyms|length }} centri disponibili</h2>
+      </div>
+      {% if data.slots %}<span class="price-tag">da € {{ "%.0f"|format(data.slots[0].price_eur) }}</span>{% endif %}
+    </div>
+    <div id="discover-google-map" class="discover-map-canvas" aria-label="Mappa con la tua posizione e le palestre disponibili"></div>
+    <div class="discover-map-legend">
+      <span><i class="legend-dot user"></i>La tua posizione</span>
+      <span><i class="legend-dot gym"></i>Palestre</span>
+    </div>
+    <div id="discover-map-status" class="discover-map-status">
+      {% if google_maps_api_key %}
+        Caricamento della mappa e dei marker in corso…
+      {% else %}
+        Mappa live disattivata: puoi comunque prenotare dagli slot qui sotto.
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="stack-card" id="slot-list">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">CENTRI DISPONIBILI</div>
+        <h2>Slot disponibili{% if data.search_query %} per "{{ data.search_query }}"{% endif %}</h2>
+      </div>
+      <span class="status-chip">{{ data.slots|length }} slot</span>
+    </div>
+    <div class="discover-slot-stack">
+      {% for slot in data.slots %}
+      <article class="discover-slot-card" data-search="{{ (slot.activity_name ~ ' ' ~ slot.gym_name ~ ' ' ~ slot.city)|lower }}">
+        <div class="discover-slot-image"><img src="{{ url_for('static', filename='activity-' ~ slot.goal ~ '.svg') }}" alt="{{ slot.activity_name }}"></div>
+        <div class="discover-slot-copy">
+          <div class="slot-top-line">
+            <div>
+              <div class="title">{{ slot.activity_name }}</div>
+              <div class="sub">{{ slot.gym_name }} · {{ slot.city }}</div>
+            </div>
+            <span class="status-chip">{{ slot.available_spots }} posti</span>
+          </div>
+          <div class="calendar-strip dates compact-slot-dates">
+            <span>{{ slot.start_at|dt("%a") }}</span>
+            <span class="active">{{ slot.start_at|dt("%d") }}</span>
+            <span>{{ slot.start_at|dt("%b") }}</span>
+          </div>
+          <div class="time-chip-grid compact-grid">
+            <span class="time-chip">{{ slot.start_at|dt("%H:%M") }}</span>
+            <span class="time-chip">{{ slot.duration }} min</span>
+            <span class="time-chip active">€ {{ "%.0f"|format(slot.price_eur) }}</span>
+          </div>
+          <div class="booking-mini-meta">
+            {% if slot.distance_hint %}{{ "%.1f"|format(slot.distance_hint) }} km · {% endif %}{{ slot.address }}
+          </div>
+          <div class="slot-footer-actions">
+            <a class="ghost-btn" href="{{ url_for('discover', user_id=active_user_id, goal=slot.goal) }}">Simili</a>
+            <form method="post" action="{{ url_for('book_slot', slot_id=slot.id) }}">
+              <input type="hidden" name="user_id" value="{{ active_user_id }}">
+              <button class="primary-btn" type="submit">Prenota e paga</button>
+            </form>
+          </div>
+        </div>
+      </article>
+      {% else %}
+      <div class="placeholder-panel">
+        <div class="title">Nessuno slot disponibile</div>
+        <div class="sub">Prova a cambiare ricerca, goal o aggiorna la posizione nelle impostazioni.</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  const mapNode = document.getElementById('discover-google-map');
+  const statusNode = document.getElementById('discover-map-status');
+  if (!mapNode || !statusNode) return;
+
+  const googleMapsKey = {{ google_maps_api_key|tojson }};
+  const userId = {{ active_user_id|tojson }};
+  const selectedGoal = {{ data.selected_goal|tojson }};
+
+  function setStatus(message, kind) {
+    statusNode.textContent = message;
+    statusNode.classList.remove('is-error', 'is-success');
+    if (kind) statusNode.classList.add(kind);
+  }
+
+  function loadGoogleMaps(key) {
+    return new Promise(function (resolve, reject) {
+      if (!key) {
+        reject(new Error('Chiave Google Maps non configurata'));
+        return;
+      }
+      if (window.google && window.google.maps) {
+        resolve(window.google.maps);
+        return;
+      }
+      const existing = document.querySelector('script[data-google-maps-loader="1"]');
+      if (existing) {
+        existing.addEventListener('load', function () { resolve(window.google.maps); }, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('Errore nel caricamento di Google Maps')); }, { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key);
+      script.async = true;
+      script.defer = true;
+      script.dataset.googleMapsLoader = '1';
+      script.onload = function () { resolve(window.google.maps); };
+      script.onerror = function () { reject(new Error('Errore nel caricamento di Google Maps')); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function buildGymContent(gym) {
+    const slots = (gym.available_slots || []).map(function (slot) {
+      return '<li><strong>' + slot.activity_name + '</strong><br><small>' + slot.start_at + ' · € ' + Number(slot.price_eur).toFixed(0) + ' · ' + slot.available_spots + ' posti</small></li>';
+    }).join('');
+    return '<div class="gm-card"><div class="gm-title">' + gym.name + '</div><div class="gm-sub">' +
+      [gym.address, gym.city].filter(Boolean).join(' · ') + '</div>' +
+      (slots ? '<ul class="gm-slot-list">' + slots + '</ul>' : '<div class="gm-empty">Nessuno slot disponibile al momento.</div>') +
+      '</div>';
+  }
+
+  async function init() {
+    try {
+      const response = await fetch('/api/discover/map?user_id=' + encodeURIComponent(userId) + (selectedGoal ? '&goal=' + encodeURIComponent(selectedGoal) : ''));
+      const payload = await response.json();
+      if (!response.ok || payload.error) throw new Error(payload.error || 'Impossibile caricare la mappa');
+
+      const gyms = Array.isArray(payload.gyms) ? payload.gyms : [];
+      const user = payload.user || null;
+
+      if (!googleMapsKey) {
+        if (user) {
+          setStatus('Posizione utente trovata. Aggiungi GOOGLE_MAPS_API_KEY per visualizzare la mappa interattiva.', 'is-error');
+        } else {
+          setStatus('Aggiungi latitudine e longitudine nelle impostazioni per vedere la tua posizione sulla mappa.', 'is-error');
+        }
+        return;
+      }
+
+      if (!gyms.length && !user) {
+        setStatus('Nessuna coordinata disponibile: aggiorna le impostazioni posizione o aggiungi palestre con coordinate.', 'is-error');
+        return;
+      }
+
+      await loadGoogleMaps(googleMapsKey);
+      const center = user ? { lat: Number(user.lat), lng: Number(user.lng) } : { lat: Number(gyms[0].lat), lng: Number(gyms[0].lng) };
+      const map = new google.maps.Map(mapNode, {
+        center: center,
+        zoom: 12,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+        gestureHandling: 'greedy'
+      });
+      const bounds = new google.maps.LatLngBounds();
+
+      if (user) {
+        const userPos = { lat: Number(user.lat), lng: Number(user.lng) };
+        bounds.extend(userPos);
+        new google.maps.Marker({
+          position: userPos,
+          map: map,
+          title: user.label || 'La tua posizione',
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 9,
+            fillColor: '#1f1f1f',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 3
+          }
+        });
+      }
+
+      gyms.forEach(function (gym) {
+        const position = { lat: Number(gym.lat), lng: Number(gym.lng) };
+        bounds.extend(position);
+        const marker = new google.maps.Marker({
+          position: position,
+          map: map,
+          title: gym.name,
+          icon: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png'
+        });
+        const info = new google.maps.InfoWindow({ content: buildGymContent(gym) });
+        marker.addListener('click', function () { info.open({ anchor: marker, map: map, shouldFocus: false }); });
+      });
+
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds, 48);
+      }
+      setStatus(user ? 'Mappa attiva: stai vedendo la tua posizione e le palestre disponibili.' : 'Mappa attiva: stai vedendo le palestre disponibili. Per il marker utente aggiungi la tua posizione nelle impostazioni.', 'is-success');
+    } catch (error) {
+      console.error(error);
+      setStatus(error.message || 'Errore nel caricamento della mappa.', 'is-error');
+    }
+  }
+
+  init();
+})();
+</script>
+{% endblock %}

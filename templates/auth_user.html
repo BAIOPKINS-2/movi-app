@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block app_subtitle %}accesso utente{% endblock %}
+{% block content %}
+<div class="screen">
+  <section class="segmented-card">
+    <div class="segment-tabs">
+      <a class="segment-tab {% if auth_mode != 'register' %}active{% endif %}" href="{{ url_for('auth_user_page', user_id=active_user_id, mode='login') }}">Login</a>
+      <a class="segment-tab {% if auth_mode == 'register' %}active{% endif %}" href="{{ url_for('auth_user_page', user_id=active_user_id, mode='register') }}">Registrati</a>
+    </div>
+  </section>
+  {% if auth_error %}<div class="banner error">{{ auth_error }}</div>{% endif %}
+  <section class="stack-card">
+    <div class="section-heading"><div><div class="eyebrow">UTENTE</div><h2>{% if auth_mode == 'register' %}Crea account{% else %}Accedi{% endif %}</h2></div></div>
+    <form method="post" class="checkout-form">
+      <input type="hidden" name="mode" value="{{ auth_mode }}">
+      {% if auth_mode == 'register' %}
+      <label class="field-label">Nome<input class="text-input" type="text" name="name" required></label>
+      {% endif %}
+      <label class="field-label">Email<input class="text-input" type="email" name="email" required></label>
+      <label class="field-label">Password<input class="text-input" type="password" name="password" required></label>
+      {% if auth_mode == 'register' %}
+      <div class="inline-fields">
+        <label class="field-label">Goal<select class="text-input" name="goal"><option value="movement">Movimento</option><option value="fitness">Fitness</option><option value="relax">Relax</option><option value="recovery">Recupero</option></select></label>
+        <label class="field-label">Tempo<input class="text-input" type="number" name="available_time" value="30"></label>
+      </div>
+      {% endif %}
+      <button class="primary-btn" type="submit">{% if auth_mode == 'register' %}Crea account{% else %}Entra{% endif %}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

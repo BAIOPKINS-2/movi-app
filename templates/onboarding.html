@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block app_subtitle %}inizio guidato{% endblock %}
+{% block content %}
+{% set avatar = avatar_data.avatar if avatar_data and avatar_data.avatar else {} %}
+{% set style_emoji = {'spark':'✨','zen':'🧘','pulse':'⚡','moon':'🌙'} %}
+{% set accessory_emoji = {'bolt':'⚡','leaf':'🌿','star':'⭐','wave':'🌊'} %}
+<div class="screen">
+  <section class="onboard-slide">
+    <div class="onboard-hero-circle"><img src="{{ url_for('static', filename='hero-move.svg') }}" alt="Welcome"></div>
+    <div class="wire-hero-badge">INIZIAMO</div>
+    <h1 class="wire-hero-title centered">Muoviti in modo semplice</h1>
+    <p class="wire-copy centered">Scopri lezioni vicine, prenota in pochi tocchi e fatti aiutare dal coach quando serve.</p>
+    <div class="mini-tip-card">
+      <div class="eyebrow">COSA TROVI QUI</div>
+      <div class="title">Coach, prenotazioni, premi e mappa</div>
+      <div class="sub">Un'unica esperienza, mobile-first.</div>
+    </div>
+    <a class="primary-btn" href="{{ url_for('avatar', user_id=active_user_id) }}">Continua</a>
+    <a class="skip-link" href="{{ url_for('dashboard', user_id=active_user_id) }}">Salta per ora</a>
+  </section>
+
+  <section class="onboard-slide soft-alt">
+    <div class="wire-hero-badge">PERSONAGGIO</div>
+    <h2 class="centered">Crea il tuo personaggio durante l'onboarding</h2>
+    <p class="wire-copy centered">Scegli stile, colore e simbolo: così home, coach e profilo riflettono davvero il tuo mood.</p>
+
+    <div class="onboarding-avatar-summary">
+      <div class="avatar-preview-shell">
+        <div class="avatar avatar-xl avatar-card avatar-color-{{ avatar.color or 'ruby' }}">
+          <span class="avatar-main-emoji">{{ style_emoji[avatar.style or 'spark'] }}</span>
+          <span class="avatar-accessory">{{ accessory_emoji[avatar.accessory or 'bolt'] }}</span>
+        </div>
+      </div>
+      <div class="avatar-summary-copy">
+        <div class="eyebrow">ATTUALE</div>
+        <strong>{{ (avatar.style or 'spark')|capitalize }} · {{ (avatar.color or 'ruby')|capitalize }}</strong>
+        <p>{{ avatar.motto or 'Nessun motto impostato: puoi aggiungerlo nel passaggio successivo.' }}</p>
+      </div>
+    </div>
+
+    <div class="slot-footer-actions onboarding-actions">
+      <a class="primary-btn" href="{{ url_for('avatar', user_id=active_user_id) }}">Crea il personaggio</a>
+      <a class="ghost-btn" href="{{ url_for('settings', user_id=active_user_id) }}">Continua alle impostazioni</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
